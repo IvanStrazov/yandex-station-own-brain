@@ -65,10 +65,18 @@ docs/       — архитектура и подробные заметки по
 
 ## Что понадобится
 
-1. **Рутованная Яндекс Станция** с установленным
-   [Quasar Bridge](https://github.com/skrashevich/quasar-bridge) (проект,
-   на который мы опираемся; как рутовать — см. их гайд и сообщество).
-   Проверено на **Станции Лайт** (Amlogic A113X, прошивка 0.374.x).
+1. **Рутованная Яндекс Станция** с установленным **Quasar Bridge**.
+   Это предусловие, и делает его **не наш проект** — сам рут и установку моста
+   описывает сообщество:
+   - [Yandex Station Extended / HackAlice](https://hackalice.me) — гайды по руту
+     под разные модели ([обзор методов](https://hackalice.me/start/root/)) и
+     репозиторий [Marker284/yandex-station-extended](https://github.com/Marker284/yandex-station-extended);
+   - ветка [«Взлом Яндекс станции» на 4PDA](https://4pda.to/forum/index.php?showtopic=1128279);
+   - [Quasar Bridge](https://github.com/skrashevich/quasar-bridge) — сам MITM-мост;
+     ставится **уже после** получения root (в нём самом инструкции по руту нет).
+
+   Способ рута зависит от модели и версии прошивки. Проверено нами на
+   **Станции Лайт** (Amlogic A113X, прошивка 0.374.x).
 2. **Сервер (VPS)** с публичным IP — Linux (проверено на Ubuntu 24.04).
    Для РФ-колонки удобнее VPS в РФ (прямой доступ к сервисам без VPN).
 3. **Ключ любого OpenAI-совместимого LLM** (DeepSeek, OpenAI, свой прокси и т.п.).
@@ -139,7 +147,9 @@ QUASAR_FISH_TTS=1
 
 - [Quasar Bridge](https://github.com/skrashevich/quasar-bridge) — MITM-прокси для
   Яндекс Станции, на котором всё держится.
-- Сообщество по рутованию Станций.
+- [Yandex Station Extended / HackAlice](https://hackalice.me) и ветка
+  [«Взлом Яндекс станции» на 4PDA](https://4pda.to/forum/index.php?showtopic=1128279)
+  — сообщество по рутованию Станций, с чего начинается весь проект.
 
 ## Лицензия
 
