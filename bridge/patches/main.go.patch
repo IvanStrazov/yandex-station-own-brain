@@ -1,0 +1,22 @@
+--- a/cmd/quasar-bridge/main.go
++++ b/cmd/quasar-bridge/main.go
+@@ -335,6 +335,19 @@
+ 				n.ProgressAfter = time.Duration(cfg.LocalProgress.AfterMS) * time.Millisecond
+ 				n.ProgressInterval = time.Duration(cfg.LocalProgress.IntervalMS) * time.Millisecond
+ 			}
++			// Fish TTS (свой голос для llm-ответов): включается env-переменной,
++			// без изменения config.json. URL /tts выводим из llm_base_url (тот же
++			// сервер), ключ переиспользуем от LLM. Оверрайды — через env.
++			if os.Getenv("QUASAR_FISH_TTS") == "1" && cfg.LLMBaseURL != "" {
++				base := strings.TrimSuffix(strings.TrimRight(cfg.LLMBaseURL, "/"), "/v1")
++				n.FishEnabled = true
++				n.FishURL = strings.TrimRight(base, "/") + "/tts"
++				if u := os.Getenv("QUASAR_FISH_TTS_URL"); u != "" {
++					n.FishURL = u
++				}
++				n.FishKey = os.Getenv("QUASAR_LLM_API_KEY")
++				n.FishModel = os.Getenv("QUASAR_FISH_MODEL")
++			}
+ 
+ 			return n
+ 		}

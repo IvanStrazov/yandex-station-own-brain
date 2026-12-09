@@ -1,0 +1,34 @@
+# secrets / local config
+.env
+*.env
+!.env.example
+keys/
+*.key
+*.pem
+
+# runtime data
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+memory.db
+usage.jsonl
+
+# python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# build artifacts (bridge)
+*.upx
+quasar-bridge
+quasar-bridge-*
+
+# os / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

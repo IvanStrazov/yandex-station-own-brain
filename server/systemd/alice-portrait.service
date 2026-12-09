@@ -1,0 +1,10 @@
+[Unit]
+Description=Фоновое обновление портрета пользователя (one-shot)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=alice
+Group=alice
+WorkingDirectory=/opt/alice/yandex-station-own-brain/server
+ExecStart=/opt/alice/venv/bin/python -m app.portrait_update

@@ -1,0 +1,15 @@
+--- a/internal/bridge/progress.go
++++ b/internal/bridge/progress.go
+@@ -163,6 +163,12 @@
+ 	if err := n.deferredPart(p, text, true); err != nil {
+ 		return err
+ 	}
++	// Фаза 3: длинный (отложенный) llm-ответ тоже озвучиваем голосом Fish.
++	// synthesizeFish сам откатится на n.synthesize (Яндекс) при любой ошибке
++	// до начала аудио — в худшем случае поведение как раньше.
++	if n.FishEnabled && p.route == "llm" {
++		return n.synthesizeFish(p, speech)
++	}
+ 	return n.synthesize(p, speech)
+ }
+ 

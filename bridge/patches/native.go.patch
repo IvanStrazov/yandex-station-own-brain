@@ -1,0 +1,110 @@
+--- a/internal/bridge/native.go
++++ b/internal/bridge/native.go
+@@ -71,6 +71,7 @@
+ 	ttsID                           string
+ 	progressTTS                     string
+ 	markedTTS                       bool // <speaker> can produce chained Opus streams.
++	pashaMusic                      bool // музыкальный ответ уже переозвучен нашей фразой (Fish)
+ 	audio                           oggSpeech
+ 	audioIsProgress                 bool
+ 	audioStarted                    bool
+@@ -100,6 +101,11 @@
+ 	DecisionDelay    time.Duration
+ 	ProgressAfter    time.Duration
+ 	ProgressInterval time.Duration
++	// Fish TTS: озвучка llm-ответов своим голосом через наш /tts вместо Яндекса.
++	FishEnabled bool
++	FishURL     string // полный URL нашего /tts
++	FishKey     string // Bearer для /tts (= QUASAR_LLM_API_KEY)
++	FishModel   string // необязательный оверрайд модели; пусто = дефолт сервера
+ }
+ 
+ func NewNative(ctx context.Context, up, down Sender, resolver Resolver) *Native {
+@@ -398,6 +404,39 @@
+ 		n.mu.Unlock()
+ 		return n.down(ctx, k, data)
+ 	}
++	// Музыкальный ответ Яндекса ("Включаю" + директива audio_play): подменяем
++	// реплику фразой вашим голосом (Fish), сам запуск музыки (audio_play) не
++	// трогаем. Текст меняем в карточке, а голос даёт наш Fish-поток (как на
++	// llm-пути). При ошибке Fish synthesizeFish озвучит фразу голосом Яндекса.
++	if n.FishEnabled && !p.pashaMusic && !p.canceled {
++		if r := e.GetAliceResponse(); r != nil && musicConfirmation(r) {
++			phrase := randomMusicIntro()
++			if sp := r.GetVoiceResponse().GetOutputSpeech(); sp != nil {
++				sp.Text = new(phrase)
++			}
++			p.pashaMusic = true
++			n.mu.Unlock()
++			out, err := f.Marshal()
++			if err != nil {
++				return err
++			}
++			if err := n.down(ctx, k, out); err != nil {
++				return err
++			}
++			n.captureCloud(p, e)
++			n.wg.Go(func() {
++				if p.ctx.Err() != nil {
++					return
++				}
++				if err := n.synthesizeFish(p, phrase); err != nil {
++					slog.Warn("pasha_music_tts_failed", "request", requestTag(p.id), "error", err)
++					return
++				}
++				slog.Info("pasha_music_intro", "request", requestTag(p.id))
++			})
++			return nil
++		}
++	}
+ 	if isTTS {
+ 		if p.canceled {
+ 			n.mu.Unlock()
+@@ -442,6 +481,14 @@
+ 		if p.local || p.canceled {
+ 			n.blocked[uint32(e.GetHeader().GetStreamId())] = p
+ 		}
++		if p.pashaMusic {
++			// Глушим штатный TTS-поток Яндекса ("Включаю") — его место
++			// занимает наша фраза вашим голосом (Fish). audio_play остаётся.
++			n.blocked[uint32(e.GetHeader().GetStreamId())] = p
++			slog.Info("pasha_music_mute_yandex", "request", requestTag(p.id), "stream", e.GetHeader().GetStreamId())
++			n.mu.Unlock()
++			return nil
++		}
+ 	}
+ 	if p.local || p.canceled {
+ 		n.mu.Unlock()
+@@ -685,6 +732,11 @@
+ 	if silentPlayback {
+ 		return nil
+ 	}
++	// Свой голос (Fish) только для разговорного llm-ответа; команды/облако — как есть.
++	// При любой ошибке Fish synthesizeFish сам откатывается на штатный synthesize (Яндекс).
++	if n.FishEnabled && p.route == "llm" {
++		return n.synthesizeFish(p, speech)
++	}
+ 	return n.synthesize(p, speech)
+ }
+ func (n *Native) synthesize(p *nativeRequest, text string) error {
+@@ -728,6 +780,20 @@
+ 	return n.down(p.ctx, websocket.MessageBinary, b)
+ }
+ 
++// musicConfirmation: это ответ-подтверждение запуска музыки (есть реплика +
++// директива audio_play) — его реплику мы переозвучиваем нашей фразой.
++func musicConfirmation(r *response.TAliceResponseProto) bool {
++	if len(r.GetVoiceResponse().GetOutputSpeech().GetText()) == 0 {
++		return false
++	}
++	for _, d := range r.GetResponse().GetDirectives() {
++		if d.GetType() == "client_action" && d.GetName() == "audio_play" {
++			return true
++		}
++	}
++	return false
++}
++
+ func canReplaceResponse(r *response.TAliceResponseProto) bool {
+ 	for _, d := range r.GetResponse().GetDirectives() {
+ 		if d.GetType() != "client_action" || d.GetName() != "tts_play_placeholder" {

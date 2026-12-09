@@ -1,0 +1,16 @@
+[Unit]
+Description=alice-llm-server (OpenAI-совместимый мозг для Яндекс Станции)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=alice
+Group=alice
+WorkingDirectory=/opt/alice/yandex-station-own-brain/server
+# .env лежит в WorkingDirectory и читается приложением
+ExecStart=/opt/alice/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

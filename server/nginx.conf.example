@@ -1,0 +1,27 @@
+# Пример nginx для HTTPS-доступа моста к серверу.
+# Домен: подойдёт бесплатный <ip-с-дефисами>.sslip.io (без регистрации).
+# Сертификат: certbot --nginx -d <домен>  (Let's Encrypt, авто-продление).
+
+server {
+    listen 80;
+    server_name <ваш-домен>;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name <ваш-домен>;
+
+    ssl_certificate     /etc/letsencrypt/live/<ваш-домен>/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/<ваш-домен>/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+
+        # для SSE-стрима /v1/chat/completions
+        proxy_buffering off;
+        proxy_read_timeout 60s;
+    }
+}
