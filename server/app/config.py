@@ -93,6 +93,11 @@ PORTRAIT_MAX_CHARS = int(os.getenv("PORTRAIT_MAX_CHARS", "900"))  # потоло
 PORTRAIT_MODEL = os.getenv("PORTRAIT_MODEL", LLM_MODEL)  # модель для фоновой консолидации
 PORTRAIT_MAX_TOKENS = int(os.getenv("PORTRAIT_MAX_TOKENS", "500"))
 PORTRAIT_TIMEOUT = float(os.getenv("PORTRAIT_TIMEOUT", "60"))  # фон, можно не спешить
+# глубина памяти: full — подробно, light — только поверхностное (имя, вкусы, увлечения), off — не запоминать
+# владелец — хозяин колонки (тот, чей это портрет); гости — все остальные люди из разговоров
+PORTRAIT_OWNER_DEPTH = os.getenv("PORTRAIT_OWNER_DEPTH", "full").strip().lower()
+PORTRAIT_GUESTS_DEPTH = os.getenv("PORTRAIT_GUESTS_DEPTH", "light").strip().lower()
+PORTRAIT_OWNER_NAME = os.getenv("PORTRAIT_OWNER_NAME", "").strip()  # подсказка модели, кто хозяин (необязательно)
 
 # --- сервер ---
 HOST = os.getenv("HOST", "0.0.0.0")
